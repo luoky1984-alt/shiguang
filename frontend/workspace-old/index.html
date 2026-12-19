@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>时光对望 · 照片光影墙自动化生成平台</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">光</div>
+      <div>
+        <div class="brand-title">时光对望 · 光影墙自动化生成平台</div>
+        <div class="brand-sub">V4.2 · 本地合成优先 · 构图规范已内置 · 经典离线模板保留</div>
+      </div>
+    </div>
+    <nav class="nav-tabs" id="mainNav">
+      <button class="nav-btn active" data-tab="workspace">自动化工作台</button>
+      <button class="nav-btn" data-tab="gallery">平台作品墙 <span class="badge" id="navGalleryCount">0</span></button>
+      <button class="nav-btn" data-tab="legacy">经典离线双图模板</button>
+      <button class="nav-btn" data-tab="admin">后端管理配置</button>
+    </nav>
+    <div class="topbar-status" id="serverStatus">
+      <span class="dot"></span><span>本地服务运行中</span>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- TAB 1: WORKSPACE -->
+    <section id="tab-workspace" class="tab-panel active">
+      <div class="workspace-grid">
+        <div class="workspace-left">
+          <!-- Live Interactive Preview & Manual Adjustment Stage -->
+          <div class="card preview-stage-card" id="livePreviewCard">
+            <div class="card-head">
+              <div>
+                <span class="step-tag">LIVE PREVIEW</span>
+                <h2>实时组合预览与手动微调</h2>
+                <p class="card-desc">背景 + 艺术字 + 姓名 + 相框 + 主片实时联动预览；点击图层或下方按钮可拖拽移动、拖动角点缩放。</p>
+              </div>
+              <div class="inline-actions">
+                <button type="button" class="btn btn-ghost btn-sm" id="btnPreviewPrimaryFromStage" title="放大查看当前主照片与入框效果">主片大图预览</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btnResetLayout">恢复默认构图</button>
+              </div>
+            </div>
+
+            <div class="preview-toolbar">
+              <div class="layer-pills" id="previewLayerPills">
+                <button type="button" class="layer-pill active" data-layer="frame">调节：相框</button>
+                <button type="button" class="layer-pill" data-layer="copy">调节：艺术字</button>
+                <button type="button" class="layer-pill" data-layer="signature">调节：艺术签名</button>
+                <button type="button" class="layer-pill" data-layer="none">隐藏调节框</button>
+              </div>
+              <span class="muted preview-ratio-badge" id="previewRatioBadge">2:1 · 2000×1000</span>
+            </div>
+
+            <div class="preview-stage-wrap">
+              <div class="preview-stage" id="previewStage" style="aspect-ratio: 2 / 1;">
+                <img id="previewWallImg" class="preview-wall-img" alt="当前光影墙背景" />
+                <div class="preview-wall-tint" id="previewWallTint"></div>
+
+                <!-- Copy Layer -->
+                <div class="preview-layer preview-copy-layer" id="previewCopyLayer" data-layer="copy">
+                  <canvas id="previewCopyCanvas" class="preview-copy-canvas"></canvas>
+                </div>
+
+                <!-- Signature Layer -->
+                <div class="preview-layer preview-sig-layer" id="previewSigLayer" data-layer="signature">
+                  <span id="previewSigText" class="preview-sig-text"></span>
+                  <img id="previewSigImg" class="preview-sig-img hidden" alt="本人手写签名预览" />
+                </div>
+
+                <!-- Frame + Primary Photo Layer -->
+                <div class="preview-layer preview-frame-layer" id="previewFrameLayer" data-layer="frame">
+                  <div class="preview-frame-outer" id="previewFrameOuter">
+                    <div class="preview-frame-mat" id="previewFrameMat">
+                      <img id="previewPrimaryImg" class="preview-primary-img hidden" alt="主照片入框预览" />
+                      <div id="previewPrimaryPlaceholder" class="preview-primary-placeholder">
+                        <span>主片入框预览</span>
+                        <small>请先上传或选择 ① 主照片</small>
+                      </div>
+                    </div>
+                    <img id="previewCustomFrameOverlay" class="preview-custom-frame-overlay hidden" alt="自定义相框" />
+                  </div>
+                </div>
+
+                <!-- Outside Fullbody Indicator -->
+                <div class="preview-outside-indicator hidden" id="previewOutsideIndicator">
+                  <img id="previewOutsideImg" alt="框外全身照参考" />
+                  <span class="preview-outside-tag">框外全身照 · 生成后抠图落地</span>
+                </div>
+
+                <!-- Manual Adjustment Box Overlay (Gizmo) -->
+                <div class="preview-gizmo hidden" id="previewGizmo">
+                  <div class="gizmo-label" id="gizmoLabel">相框</div>
+                  <div class="gizmo-handle" data-handle="nw"></div>
+                  <div class="gizmo-handle" data-handle="ne"></div>
+                  <div class="gizmo-handle" data-handle="sw"></div>
+                  <div class="gizmo-handle" data-handle="se"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="preview-finetune-bar" id="previewFinetuneBar">
+              <div class="finetune-item">
+                <span class="mini-label">水平 X</span>
+                <input type="range" id="ftRangeX" min="0" max="100" step="0.5" value="55.2" />
+                <span class="ft-val" id="ftValX">55.2%</span>
+              </div>
+              <div class="finetune-item">
+                <span class="mini-label">垂直 Y</span>
+                <input type="range" id="ftRangeY" min="0" max="100" step="0.5" value="14.0" />
+                <span class="ft-val" id="ftValY">14.0%</span>
+              </div>
+              <div class="finetune-item">
+                <span class="mini-label">缩放比例</span>
+                <input type="range" id="ftRangeScale" min="50" max="170" step="1" value="100" />
+                <span class="ft-val" id="ftValScale">100%</span>
+              </div>
+              <span class="muted finetune-tip" id="finetuneTip">提示：直接在画布上拖动虚线框或四角手柄也可实时微调</span>
+            </div>
+          </div>
+
+          <!-- Step 1: Photos -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <span class="step-tag">STEP 01</span>
+                <h2>上传客片</h2>
+                <p class="card-desc">第一张进入相框；第二张作为框外全身辅助人物。可只传一张做单图。</p>
+              </div>
+              <div class="inline-actions">
+                <span class="muted" id="selectedPhotoHint">已选 0 / 2 张</span>
+                <button class="btn btn-ghost btn-sm" id="btnClearSelectedPhotos">清空已选</button>
+              </div>
+            </div>
+
+            <div class="slot-grid" id="photoSlots">
+              <div class="photo-slot" data-slot="0" id="slotPrimary">
+                <input type="file" id="photoFileInputPrimary" accept="image/jpeg,image/png,image/webp" hidden />
+                <div class="slot-badge">① 相框内 · 主照片</div>
+                <div class="slot-body" id="slotPrimaryBody">
+                  <div class="slot-empty">
+                    <div class="upload-icon">＋</div>
+                    <strong>点击或拖入主照片</strong>
+                    <p class="muted">将装入相框内展示</p>
+                  </div>
+                </div>
+                <div class="slot-actions hidden" id="slotPrimaryActions">
+                  <button type="button" class="btn btn-ghost btn-sm" id="btnPreviewPrimarySlot">主片大图预览</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-replace-slot="0">更换</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-clear-slot="0">移除</button>
+                </div>
+              </div>
+              <div class="photo-slot" data-slot="1" id="slotSecondary">
+                <input type="file" id="photoFileInputSecondary" accept="image/jpeg,image/png,image/webp" hidden />
+                <div class="slot-badge">② 相框外 · 辅助照片</div>
+                <div class="slot-body" id="slotSecondaryBody">
+                  <div class="slot-empty">
+                    <div class="upload-icon">＋</div>
+                    <strong>点击或拖入辅助照片</strong>
+                    <p class="muted">请上传全身照，自动抠图站立在相框旁</p>
+                  </div>
+                </div>
+                <div class="slot-actions hidden" id="slotSecondaryActions">
+                  <button type="button" class="btn btn-ghost btn-sm" data-replace-slot="1">更换</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-clear-slot="1">移除</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="sub-head">素材库（点击填入空槽；已选照片会标记序号）</div>
+            <div id="photoLibraryGrid" class="photo-grid"></div>
+          </div>
+
+          <!-- Step 2: 21 Wall Styles -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <span class="step-tag">STEP 02</span>
+                <h2>选择光影墙风格（21 款空墙结构参考）</h2>
+              </div>
+              <div class="inline-actions">
+                <span class="selected-pill" id="selectedStyleLabel">16-暖棕弧墙</span>
+                <button class="btn btn-ghost btn-sm" id="btnApplyRecommendedCopy">套用推荐文案</button>
+              </div>
+            </div>
+            <div id="stylesGrid" class="catalog-grid"></div>
+          </div>
+
+          <!-- Step 3: 14 Copy Templates -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <span class="step-tag">STEP 03</span>
+                <h2>选择相册文案（14 款原版文案 / 无字模式）</h2>
+              </div>
+              <span class="selected-pill" id="selectedCopyLabel">无字模式</span>
+            </div>
+            <div id="copiesGrid" class="catalog-grid copies-grid"></div>
+          </div>
+
+          <!-- Step 4: Frame Selection & Editor -->
+          <div class="card" id="frameEditorCard">
+            <div class="card-head">
+              <div>
+                <span class="step-tag">STEP 04</span>
+                <h2>画框选择与编辑（色系 · 底纹 · 边框粗细）</h2>
+                <p class="card-desc">内置 8 款简洁年轻风格相框，也可上传自己的相框素材，并直接调整色系、底纹材质与边框条粗细。</p>
+              </div>
+              <div class="inline-actions">
+                <input type="file" id="customFrameFileInput" accept="image/png,image/jpeg,image/webp" hidden />
+                <span class="selected-pill" id="selectedFrameLabel">智能匹配</span>
+                <button type="button" class="btn btn-ghost btn-sm" id="btnUploadCustomFrame">＋ 上传自定义相框</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btnResetFrame">恢复智能协调</button>
+              </div>
+            </div>
+
+            <div id="framesGrid" class="frames-grid"></div>
+
+            <div class="frame-controls" id="frameEditorControls">
+              <div class="frame-ctrl-group">
+                <label class="mini-label">画框色系</label>
+                <div class="color-swatches" id="frameColorSwatches">
+                  <button type="button" class="swatch-dot" data-color="#EFEAE0" style="background:#EFEAE0" title="柔雾象牙"></button>
+                  <button type="button" class="swatch-dot" data-color="#D4C0A1" style="background:#D4C0A1" title="柔香槟金"></button>
+                  <button type="button" class="swatch-dot" data-color="#C9AE8B" style="background:#C9AE8B" title="浅暖白橡木"></button>
+                  <button type="button" class="swatch-dot" data-color="#CFCBC4" style="background:#CFCBC4" title="石膏浅灰"></button>
+                  <button type="button" class="swatch-dot" data-color="#9AA69B" style="background:#9AA69B" title="莫兰迪灰绿"></button>
+                  <button type="button" class="swatch-dot" data-color="#7D6349" style="background:#7D6349" title="暖古铜"></button>
+                  <button type="button" class="swatch-dot" data-color="#5C4030" style="background:#5C4030" title="深胡桃木"></button>
+                  <button type="button" class="swatch-dot" data-color="#232120" style="background:#232120" title="极简哑黑"></button>
+                  <label class="color-picker-wrap" title="自定义取色">
+                    <input type="color" id="frameColorPicker" value="#D6C6B0" />
+                    <span id="frameColorHex">#D6C6B0</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="frame-ctrl-group">
+                <label class="mini-label">底纹 / 材质</label>
+                <div class="texture-pills" id="frameTexturePills"></div>
+              </div>
+
+              <div class="frame-ctrl-group frame-border-group">
+                <div class="border-label-row">
+                  <label class="mini-label">边框条大小</label>
+                  <span class="ft-val" id="frameBorderVal">18px · 1.8%</span>
+                </div>
+                <input type="range" id="frameBorderSlider" min="0.010" max="0.055" step="0.001" value="0.018" />
+                <div class="border-scale-hints">
+                  <span>极细简约</span>
+                  <span>标准协调</span>
+                  <span>厚重画廊</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Sticky Panel: Parameters + Submit + Live Progress -->
+        <aside class="workspace-right">
+          <div class="card sticky-panel">
+            <div class="card-head">
+              <div>
+                <span class="step-tag">STEP 05</span>
+                <h2>生成参数与任务提交</h2>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>画幅与输出尺寸</label>
+              <select id="aspectPresetSelect" class="input"></select>
+              <div class="two-col mt-8">
+                <div>
+                  <span class="mini-label">宽度 (px)</span>
+                  <input type="number" id="outputWidthInput" class="input" min="512" max="4096" value="2000" />
+                </div>
+                <div>
+                  <span class="mini-label">高度 (px)</span>
+                  <input type="number" id="outputHeightInput" class="input" min="512" max="4096" value="1000" />
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>生成数量：<strong id="countDisplay">2</strong> 张</label>
+              <div class="count-pills" id="countPills">
+                <button type="button" class="pill" data-count="1">1 张</button>
+                <button type="button" class="pill active" data-count="2">2 张</button>
+                <button type="button" class="pill" data-count="3">3 张</button>
+                <button type="button" class="pill" data-count="4">4 张</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>生图引擎 / 大模型接口</label>
+              <select id="providerSelect" class="input"></select>
+            </div>
+
+            <div class="form-group">
+              <label>提示词模板</label>
+              <select id="templateSelect" class="input"></select>
+            </div>
+
+            <div class="form-group signature-group">
+              <label>艺术签名 <span class="muted">（可选 · 手写落款）</span></label>
+              <div class="sig-modes" id="signatureModes" role="radiogroup">
+                <button type="button" class="sig-mode" data-sig-mode="none">不署名</button>
+                <button type="button" class="sig-mode active" data-sig-mode="font">手写字体</button>
+                <button type="button" class="sig-mode" data-sig-mode="upload">上传本人签名</button>
+              </div>
+
+              <div class="sig-panel" id="sigPanelFont">
+                <input type="text" id="signatureInput" class="input" maxlength="20" placeholder="签名姓名，例如：洛奇（留空则画面不出现姓名）" />
+                <div class="sig-font-hint muted">选择手写字体 <span id="sigPreviewHint">· 预览：洛奇</span></div>
+                <div class="sig-font-grid" id="signatureFontGrid"></div>
+              </div>
+
+              <div class="sig-panel hidden" id="sigPanelUpload">
+                <div class="sig-upload" id="signatureDropzone">
+                  <input type="file" id="signatureFileInput" accept="image/jpeg,image/png,image/webp" hidden />
+                  <div class="sig-upload-empty" id="signatureUploadEmpty">
+                    <div class="upload-icon">＋</div>
+                    <strong>点击或拖入本人签名图片</strong>
+                    <p class="muted">在白纸上用深色笔写下签名，拍照或扫描后上传</p>
+                  </div>
+                  <div class="sig-upload-filled hidden" id="signatureUploadFilled">
+                    <div class="sig-ink-preview"><img id="signaturePreviewImg" alt="提取后的本人签名笔迹" /></div>
+                    <div class="sig-upload-meta">
+                      <span id="signatureUploadName" class="slot-name-inline"></span>
+                      <span class="muted">已提取笔迹 · 将按落款位置融图</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="slot-actions hidden mt-8" id="signatureUploadActions">
+                  <button type="button" class="btn btn-ghost btn-sm" id="btnReplaceSignature">更换</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btnRemoveSignature">移除</button>
+                </div>
+                <p class="sig-privacy muted">签名图片仅在本地保存与合成，不会出现在客片素材库中。</p>
+              </div>
+
+              <div class="sig-panel hidden" id="sigPanelNone">
+                <p class="muted">画面中不出现任何签名。</p>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>微调补充说明（注入 <code>{{custom_notes}}</code>）</label>
+              <textarea id="customNotesInput" class="input" rows="3" placeholder="例如：单人正面照，保留柔和右侧斜光，肤色自然通透"></textarea>
+            </div>
+
+            <div class="privacy-note">
+              <strong>授权边界提示：</strong>外部云端生图接口仅可用于已取得客户明确授权的客片；未成年人影像请严格按门店制度核验监护人许可。
+            </div>
+
+            <button class="btn btn-primary btn-lg btn-block" id="btnSubmitTask">开始自动生成光影墙</button>
+
+            <div class="divider"></div>
+
+            <div class="card-head compact">
+              <h3>生成进度与近期任务</h3>
+              <button class="btn btn-ghost btn-sm" id="btnRefreshTasks">刷新</button>
+            </div>
+            <div id="liveTasksList" class="task-list"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 2: GALLERY -->
+    <section id="tab-gallery" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>平台作品墙 · 自动回写结果库</h2>
+            <p class="muted">所有生成成功的作品会自动入库并展示在此，支持高清预览、原片对比、收藏精选、查看提示词快照与一键重新生成。</p>
+          </div>
+          <div class="inline-actions wrap">
+            <input type="search" id="gallerySearch" class="input input-sm" placeholder="搜索标题 / 风格 / 文案..." />
+            <select id="galleryStyleFilter" class="input input-sm"></select>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="galleryFavOnly" /> 仅看精选
+            </label>
+            <button class="btn btn-ghost btn-sm" id="btnRefreshGallery">刷新作品墙</button>
+          </div>
+        </div>
+        <div id="galleryGrid" class="gallery-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LEGACY OFFLINE TEMPLATE -->
+    <section id="tab-legacy" class="tab-panel">
+      <div class="card legacy-bar">
+        <div>
+          <h2>经典离线双图模板（03-时光对望-离线双图模板.html · 原样保留）</h2>
+          <p class="muted">完整保留原操作包 V4.2 的取色渲染、视线定位、透明原签合成、左墙贴合与 7200×3600 / 2400×3000 双图质检导出功能，零修改、零破坏。</p>
+        </div>
+        <div class="inline-actions">
+          <a href="/legacy/offline-template.html" target="_blank" rel="noopener" class="btn btn-primary btn-sm">新窗口全屏打开</a>
+        </div>
+      </div>
+      <div class="legacy-frame-wrap">
+        <iframe id="legacyIframe" data-src="/legacy/offline-template.html" title="时光对望离线双图模板"></iframe>
+      </div>
+    </section>
+
+    <!-- TAB 4: ADMIN -->
+    <section id="tab-admin" class="tab-panel">
+      <div class="privacy-banner">
+        <div>
+          <strong>安全与隐私合规说明（蓝礼影像工作流规范）</strong>
+          <p>1. 密钥安全：所有外部大模型 API Key 仅保存于本地 SQLite，接口读取时强制脱敏（如 <code>sk-****1234</code>），绝不向前端回传明文。<br/>
+          2. 客片授权：默认启用「本地光影墙合成引擎」，原图不出本机；若切换至外部云端生图接口，请先确认客户授权及未成年人监护人许可。</p>
+        </div>
+      </div>
+
+      <div class="sub-tabs" id="adminSubNav">
+        <button class="sub-tab active" data-subtab="providers">大模型生图接口配置</button>
+        <button class="sub-tab" data-subtab="prompts">提示词模板管理</button>
+        <button class="sub-tab" data-subtab="tasks">任务与异常中心</button>
+      </div>
+
+      <!-- Admin Subtab 1: Providers -->
+      <div id="admin-providers" class="admin-panel active">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>大模型生图接口配置</h2>
+              <p class="muted">支持本地合成引擎、OpenAI 兼容接口、Google Gemini/Imagen 与自定义 HTTP 网关。</p>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btnNewProvider">＋ 新增生图接口</button>
+          </div>
+          <div id="providersTableWrap"></div>
+        </div>
+      </div>
+
+      <!-- Admin Subtab 2: Prompt Templates -->
+      <div id="admin-prompts" class="admin-panel">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>提示词模板管理（已预置 V4.2 全部 6 套规范模板）</h2>
+              <p class="muted">支持变量占位符：<code>{{style_name}}</code>、<code>{{wall_spec}}</code>、<code>{{copy_text}}</code>、<code>{{aspect_ratio}}</code>、<code>{{size}}</code>、<code>{{custom_notes}}</code></p>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btnNewTemplate">＋ 新建模板</button>
+          </div>
+          <div id="templatesTableWrap"></div>
+        </div>
+      </div>
+
+      <!-- Admin Subtab 3: Task & Exception Center -->
+      <div id="admin-tasks" class="admin-panel">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>任务与异常中心</h2>
+              <p class="muted">追踪所有生成任务状态、结构化错误码（AUTH_ERROR / RATE_LIMIT / TIMEOUT / CONTENT_POLICY / NETWORK_ERROR / PROVIDER_ERROR），支持单任务重试与清理。</p>
+            </div>
+            <div class="inline-actions">
+              <select id="adminTaskStatusFilter" class="input input-sm">
+                <option value="">全部状态</option>
+                <option value="pending">排队中</option>
+                <option value="running">生成中</option>
+                <option value="succeeded">已完成</option>
+                <option value="failed">失败</option>
+                <option value="canceled">已取消</option>
+              </select>
+              <button class="btn btn-ghost btn-sm" id="btnRefreshAdminTasks">刷新</button>
+              <button class="btn btn-danger btn-sm" id="btnCleanupTasks">清理失败/取消任务</button>
+            </div>
+          </div>
+          <div id="adminTasksTableWrap"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Container -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal-box" id="modalBox">
+      <div class="modal-head">
+        <h3 id="modalTitle">详情</h3>
+        <button class="btn btn-ghost btn-sm" id="modalCloseBtn">关闭</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/workspace.js"></script>
+  <script src="/js/gallery.js"></script>
+  <script src="/js/admin.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
